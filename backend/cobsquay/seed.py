@@ -125,6 +125,9 @@ def run_seed(force: bool = False) -> dict[str, Any]:
         if force:
             conn.executescript(
                 """
+                DELETE FROM slot_adjudications;
+                DELETE FROM slot_drafts;
+                DELETE FROM slot_registry;
                 DELETE FROM formal_hoist_entries;
                 DELETE FROM sandbox_runs;
                 DELETE FROM telemetry_feeds;

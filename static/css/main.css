@@ -435,3 +435,57 @@ tbody tr:nth-child(even) {
   padding-left: 1.1rem;
   line-height: 1.55;
 }
+/* 交错 ESC 防双写 · 三面同源面板 */
+.faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+}
+
+.face-card {
+  padding: 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+
+.face-card h4 {
+  margin: 0 0 0.35rem;
+}
+
+.face-card.ok {
+  border-color: rgba(74, 222, 128, 0.4);
+}
+
+.face-card.pending {
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.face-card.fail {
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.face-card.pending .mono { color: var(--warn); }
+.face-card.fail .mono { color: var(--bad); }
+.face-card.ok .mono { color: var(--ok); }
+
+.draft-zone {
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.85rem;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.05);
+}
+
+.draft-group {
+  margin-top: 0.75rem;
+}
+
+.result-card.warn {
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.stat.warn {
+  color: var(--warn);
+}

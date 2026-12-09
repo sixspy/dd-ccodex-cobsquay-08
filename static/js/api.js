@@ -98,5 +98,21 @@
     cutProbe(id, body) {
       return request("/api/cuts/" + id + "/probe", { method: "POST", body: body || {} });
     },
+    slotSample() {
+      return request("/api/slot/sample");
+    },
+    slotStatus() {
+      return request("/api/slot/status");
+    },
+    slotList() {
+      return request("/api/slot/list");
+    },
+    slotDrafts(status) {
+      const q = status ? "?status=" + encodeURIComponent(status) : "";
+      return request("/api/slot/drafts" + q);
+    },
+    slotAdjudicate(body) {
+      return request("/api/slot/adjudicate", { method: "POST", body: body });
+    },
   };
 })();

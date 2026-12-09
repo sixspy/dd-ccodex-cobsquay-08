@@ -16,6 +16,7 @@ createApp({
         { id: "formal", label: "正式吊次册" },
         { id: "refuse", label: "拒帧廊" },
         { id: "lineperf", label: "线速稳定板" },
+        { id: "slot", label: "交错防双写" },
       ],
       api: CobsquayApi,
     };
@@ -32,6 +33,7 @@ createApp({
         formal: CobsquayViews.FormalView,
         refuse: CobsquayViews.RefuseView,
         lineperf: CobsquayViews.LinePerfView,
+        slot: CobsquayViews.SlotGuardView,
       };
       return map[this.route] || CobsquayViews.FeedView;
     },

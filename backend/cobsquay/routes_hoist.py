@@ -25,6 +25,8 @@ class SandboxBody(BaseModel):
 class FormalBody(BaseModel):
     feed_id: int
     frame_version_id: int = 1
+    # 交错 ESC 同槽策略：first_wins（甲）/ review（乙）；槽位锁定后不许改口。
+    policy: str | None = None
 
 
 @router.get("/berths")
@@ -59,6 +61,7 @@ def formal(body: FormalBody, user=Depends(require_user)):
         feed_id=body.feed_id,
         frame_version_id=body.frame_version_id,
         actor=user["username"],
+        policy=body.policy,
     )
 
 

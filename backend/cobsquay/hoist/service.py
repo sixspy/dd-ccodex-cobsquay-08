@@ -7,6 +7,7 @@ from typing import Any
 from cobsquay import db
 from cobsquay.berth.service import BerthService
 from cobsquay.hoist.pipeline import build_stuffed_frame, parse_payload_input, verify_roundtrip
+from cobsquay.slot import service as slot_service
 from cobsquay.stuffing.cobs import cobs_decode
 from cobsquay.stuffing.slip import slip_decode
 
@@ -90,8 +91,9 @@ class HoistService:
         feed_id: int,
         frame_version_id: int,
         actor: str,
+        policy: str | None = None,
     ) -> dict[str, Any]:
-        with db.transaction() as conn:
+        with db.immediate_transaction() as conn:
             feed = conn.execute(
                 "SELECT * FROM telemetry_feeds WHERE id = ?", (feed_id,)
             ).fetchone()
@@ -118,32 +120,18 @@ class HoistService:
                     ),
                 )
                 return {"ok": False, "error": "frame_decode_fail", "refused": True}
-            seq = BerthService(conn).next_sequence(feed["berth_id"])
-            conn.execute(
-                """
-                INSERT INTO formal_hoist_entries
-                (feed_id, berth_id, hoist_label, sequence_no, payload_hex, frame_version_id)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    feed_id,
-                    feed["berth_id"],
-                    feed["hoist_label"],
-                    seq,
-                    feed["raw_hex"],
-                    frame_version_id,
-                ),
+            # 交错 ESC 同槽唯一落账：甲/乙两路在此裁决，正式区至多一笔。
+            return slot_service.commit_feed(
+                conn,
+                feed=feed,
+                ver=ver,
+                policy_requested=policy,
+                actor=actor,
             )
-            BerthService(conn).audit(
-                "formal_commit",
-                f"feed={feed_id} seq={seq} ver={ver['label']}",
-                actor,
-            )
-        return {"ok": True, "sequence_no": seq, "version": ver["label"]}
 
     def list_formal(self, berth_id: int | None = None) -> list[dict[str, Any]]:
         q = """
-        SELECT f.id, f.sequence_no, f.hoist_label, f.payload_hex, f.committed_at,
+        SELECT f.id, f.sequence_no, f.hoist_label, f.payload_hex, f.slot_key, f.committed_at,
                b.code AS berth_code, v.label AS version_label
         FROM formal_hoist_entries f
         JOIN berths b ON b.id = f.berth_id

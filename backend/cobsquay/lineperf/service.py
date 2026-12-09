@@ -1,4 +1,8 @@
-"""线速稳定板：采样、预算与齐套绿标记。"""
+"""线速稳定板：采样、预算与齐套绿标记。
+
+齐套灯不得只看线速：槽位冲突（同槽双胞胎或待裁定草稿）时仍算越阈假绿。
+本模块从 slot 服务取同一份冲突读数，正式册/拒帧廊/线速板三面同源。
+"""
 
 from __future__ import annotations
 
@@ -7,6 +11,7 @@ from typing import Any
 from cobsquay import db
 from cobsquay.lineperf.budget_rules import budget_for_lane, kit_green_allowed, stability_label
 from cobsquay.berth.service import BerthService
+from cobsquay.slot import service as slot_service
 
 
 class LinePerfService:
@@ -63,10 +68,23 @@ class LinePerfService:
                 """
             ).fetchone()
         samples = [dict(r) for r in rows]
+        conflicts = slot_service.conflict_readout()
         for s in samples:
+            bconf = conflicts.get(s["berth_code"], {})
+            conflict = bool(bconf.get("twin_slots")) or bool(bconf.get("pending_drafts"))
+            green = bool(s["kit_green"]) and bool(s["stable"]) and not conflict
+            s["slot_conflict"] = conflict
+            s["kit_green_effective"] = green
             s["stable_label"] = stability_label(float(s["bps"]), float(s["budget_bps"]))
-            s["kit_label"] = "齐套绿" if s["kit_green"] and s["stable"] else "未齐套"
+            if conflict:
+                s["kit_label"] = "冲突压暗"
+            else:
+                s["kit_label"] = "齐套绿" if green else "未齐套"
         return {
             "samples": samples,
             "aggregate": dict(agg) if agg else {},
+            "slot_conflict": {
+                "twin_slots": sum(b.get("twin_slots", 0) for b in conflicts.values()),
+                "pending_drafts": sum(b.get("pending_drafts", 0) for b in conflicts.values()),
+            },
         }
